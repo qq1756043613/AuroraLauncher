@@ -1,0 +1,21 @@
+{
+  "name": "aurora-launcher",
+  "version": "1.0.0",
+  "description": "Modern Windows quick-launcher & desktop organizer inspired by Dawn Launcher, built cleanly with hardened Electron thick-client security.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": [
+    "launcher",
+    "desktop",
+    "windows",
+    "electron",
+    "productivity"
+  ],
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}

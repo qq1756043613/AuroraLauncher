@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurora Launcher</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-theme="dawn-dark">
+  <div class="app-shell">
+    <!-- Custom Frameless Titlebar -->
+    <header class="titlebar">
+      <div class="brand">
+        <img src="../../assets/icon.svg" alt="logo" class="brand-logo" />
+        <span class="brand-name">Aurora Launcher</span>
+        <span class="brand-badge" id="hotkeyBadge">Alt+Space</span>
+      </div>
+
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input id="searchInput" type="text" placeholder="搜索应用、文件、网址或备注… (↑↓选择 Enter启动 Esc清空)" autocomplete="off" />
+        <button id="clearSearchBtn" class="icon-btn tiny hidden" title="清空搜索">✕</button>
+      </div>
+
+      <div class="window-controls">
+        <button id="pinBtn" class="win-btn" title="窗口置顶">📌</button>
+        <button id="scanStartMenuBtn" class="win-btn" title="扫描开始菜单批量导入">🧭</button>
+        <button id="settingsBtn" class="win-btn" title="设置与备份">⚙️</button>
+        <span class="divider-v"></span>
+        <button id="minBtn" class="win-btn" title="最小化">─</button>
+        <button id="maxBtn" class="win-btn" title="最大化/还原">▢</button>
+        <button id="closeBtn" class="win-btn close" title="隐藏到托盘">✕</button>
+      </div>
+    </header>
+
+    <!-- Main Body -->
+    <div class="workspace">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-label">智能视图</div>
+          <div class="nav-item" data-view="frequent">
+            <span class="nav-icon">⭐</span>
+            <span class="nav-title">最常使用</span>
+            <span class="nav-count" id="countFrequent">0</span>
+          </div>
+          <div class="nav-item" data-view="all">
+            <span class="nav-icon">🗂️</span>
+            <span class="nav-title">全部项目</span>
+            <span class="nav-count" id="countAll">0</span>
+          </div>
+        </div>
+
+        <div class="sidebar-section categories-section">
+          <div class="sidebar-header">
+            <span class="sidebar-label">分类与关联文件夹</span>
+            <button id="addCategoryBtn" class="icon-btn small" title="新建分类 / 关联文件夹">＋</button>
+          </div>
+          <div id="categoryTree" class="category-tree"></div>
+        </div>
+
+        <div class="sidebar-footer">
+          <button id="quickAddItemBtn" class="primary-btn full">＋ 添加启动项</button>
+        </div>
+      </aside>
+
+      <!-- Content Area -->
+      <main class="content-area" id="dropZone">
+        <div class="content-toolbar">
+          <div class="toolbar-left">
+            <h2 id="currentViewTitle">常用软件</h2>
+            <span id="currentViewMeta" class="view-meta">0 项</span>
+          </div>
+          <div class="toolbar-right">
+            <button id="refreshLinkedBtn" class="ghost-btn hidden" title="刷新关联文件夹">🔄 刷新</button>
+            <div class="segmented" title="视图模式">
+              <button class="seg-btn" data-view-mode="grid" title="网格视图">⊞</button>
+              <button class="seg-btn" data-view-mode="list" title="列表视图">☰</button>
+            </div>
+            <div class="segmented" title="图标大小">
+              <button class="seg-btn" data-icon-size="small">小</button>
+              <button class="seg-btn" data-icon-size="medium">中</button>
+              <button class="seg-btn" data-icon-size="large">大</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="itemsContainer" class="items-container grid size-medium"></div>
+
+        <!-- Drag & Drop Overlay -->
+        <div id="dropOverlay" class="drop-overlay hidden">
+          <div class="drop-card">
+            <div class="drop-emoji">📥</div>
+            <div class="drop-title">松开鼠标添加到当前分类</div>
+            <div class="drop-sub">支持拖拽 .exe、.lnk 快捷方式、任意文件与文件夹</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Context Menu -->
+  <div id="contextMenu" class="context-menu hidden"></div>
+
+  <!-- Modal: Add/Edit Item -->
+  <div id="itemModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="itemModalTitle">添加启动项</h3>
+        <button class="icon-btn modal-close" data-close="itemModal">✕</button>
+      </div>
+      <form id="itemForm" class="modal-body">
+        <input type="hidden" id="itemId" />
+        <div class="form-row">
+          <label>项目类型</label>
+          <select id="itemType">
+            <option value="app">应用程序 (.exe / .lnk / 脚本)</option>
+            <option value="folder">本地文件夹</option>
+            <option value="file">文档 / 文件</option>
+            <option value="url">网页链接 (https://)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>目标路径或网址</label>
+          <div class="input-group">
+            <input id="itemTarget" type="text" placeholder="例如 C:\Program Files\...\app.exe 或 https://..." required />
+            <button type="button" id="pickFileBtn" class="ghost-btn">选文件</button>
+            <button type="button" id="pickFolderBtn" class="ghost-btn">选目录</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>显示名称</label>
+          <input id="itemName" type="text" placeholder="留空自动取文件名" />
+        </div>
+        <div class="form-row">
+          <label>所属分类</label>
+          <select id="itemCategory"></select>
+        </div>
+        <div class="form-row">
+          <label>启动参数（可选）</label>
+          <input id="itemArgs" type="text" placeholder="仅对可执行程序生效，如 --incognito" />
+        </div>
+        <div class="form-row">
+          <label>备注 / 搜索关键词（可选）</label>
+          <input id="itemRemark" type="text" placeholder="支持拼音简写或别名，方便快速检索" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="ghost-btn" data-close="itemModal">取消</button>
+          <button type="submit" class="primary-btn">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Category -->
+  <div id="categoryModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="categoryModalTitle">新建分类</h3>
+        <button class="icon-btn modal-close" data-close="categoryModal">✕</button>
+      </div>
+      <form id="categoryForm" class="modal-body">
+        <input type="hidden" id="catId" />
+        <div class="form-row">
+          <label>分类模式</label>
+          <select id="catType">
+            <option value="normal">普通分类（手动/拖拽管理项目）</option>
+            <option value="linked">关联文件夹（实时同步本地目录内容）</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>分类名称</label>
+          <input id="catName" type="text" placeholder="例如 效率办公、设计素材、桌面同步" required />
+        </div>
+        <div class="form-row two-col">
+          <div>
+            <label>图标 Emoji</label>
+            <input id="catIcon" type="text" value="📁" maxlength="8" />
+          </div>
+          <div>
+            <label>上级分类（支持子分类）</label>
+            <select id="catParent"></select>
+          </div>
+        </div>
+        <div class="form-row hidden" id="catLinkedRow">
+          <label>关联本地文件夹路径</label>
+          <div class="input-group">
+            <input id="catLinkedPath" type="text" placeholder="选择需要同步展示的本地目录" />
+            <button type="button" id="pickLinkedFolderBtn" class="ghost-btn">浏览</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="ghost-btn" data-close="categoryModal">取消</button>
+          <button type="submit" class="primary-btn">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Start Menu Scanner -->
+  <div id="startMenuModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3>🧭 扫描 Windows 开始菜单应用</h3>
+        <button class="icon-btn modal-close" data-close="startMenuModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="scan-toolbar">
+          <input id="scanFilterInput" type="text" placeholder="筛选应用名称…" />
+          <select id="scanTargetCategory"></select>
+        </div>
+        <div id="scanList" class="scan-list"></div>
+        <div class="modal-footer">
+          <span id="scanSelectedInfo" class="muted">已选 0 项</span>
+          <div>
+            <button type="button" class="ghost-btn" data-close="startMenuModal">关闭</button>
+            <button type="button" id="importSelectedAppsBtn" class="primary-btn">导入选中应用</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Settings & Backup -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>⚙️ 外观、快捷键与数据备份</h3>
+        <button class="icon-btn modal-close" data-close="settingsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label>界面主题</label>
+          <select id="setTheme">
+            <option value="dawn-dark">晨曦暗夜 (Dawn Dark)</option>
+            <option value="frosted-light">云雾浅白 (Frosted Light)</option>
+            <option value="aurora-glass">极光暮色 (Aurora Glass)</option>
+            <option value="midnight-slate">深海石板 (Midnight Slate)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>全局呼出快捷键</label>
+          <select id="setHotkey">
+            <option value="Alt+Space">Alt + Space（推荐）</option>
+            <option value="Alt+Q">Alt + Q</option>
+            <option value="Ctrl+Alt+Space">Ctrl + Alt + Space</option>
+            <option value="Ctrl+Shift+Space">Ctrl + Shift + Space</option>
+            <option value="">禁用全局快捷键</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>窗口不透明度：<span id="opacityVal">98%</span></label>
+          <input id="setOpacity" type="range" min="75" max="100" value="98" />
+        </div>
+        <div class="checkbox-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="setHideAfterLaunch" />
+            <span>启动项目后自动隐藏到托盘</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="setHideOnBlur" />
+            <span>窗口失去焦点时自动隐藏（置顶时除外）</span>
+          </label>
+        </div>
+        <div class="backup-box">
+          <div class="sidebar-label">便携数据备份与恢复</div>
+          <div class="backup-actions">
+            <button type="button" id="exportBackupBtn" class="ghost-btn">📤 导出 JSON 备份</button>
+            <button type="button" id="importBackupBtn" class="ghost-btn">📥 从备份恢复</button>
+            <button type="button" id="quitAppBtn" class="danger-btn">退出程序</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="ghost-btn" data-close="settingsModal">关闭</button>
+          <button type="button" id="saveSettingsBtn" class="primary-btn">应用设置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
