@@ -11,7 +11,8 @@ const {
   dialog,
   shell,
   clipboard,
-  nativeImage
+  nativeImage,
+  screen
 } = require('electron');
 
 const { Store, DATA_DIR } = require('./store');
@@ -22,14 +23,79 @@ const {
   scanLinkedFolder,
   scanStartMenu
 } = require('./launcher');
+const { enrichItemWithPinyin } = require('./pinyin');
+const { FocusHelper } = require('./focus');
 
 let mainWindow = null;
+let quickWindow = null;
 let tray = null;
 let store = null;
+let focusHelper = null;
 let controlServer = null;
 let isQuitting = false;
+let suppressQuickBlur = false;
 let currentHotkey = null;
+const APP_ROOT = path.resolve(__dirname, '..', '..');
+const IS_AUTOSTART_LAUNCH = process.argv.includes('--autostart');
 const SHUTDOWN_PORT = 47821;
+const QUICK_WIDTH = 640;
+const QUICK_BASE_HEIGHT = 74;
+const QUICK_MAX_HEIGHT = 460;
+
+function getAutoStartArgs() {
+  const quotedRoot = APP_ROOT.includes(' ') ? `"${APP_ROOT}"` : APP_ROOT;
+  return [quotedRoot, '--autostart'];
+}
+
+function getSystemAutoStart() {
+  if (process.platform !== 'win32') return false;
+  try {
+    const info = app.getLoginItemSettings({
+      path: process.execPath,
+      args: getAutoStartArgs()
+    });
+    if (!info) return false;
+    if (Array.isArray(info.launchItems)) {
+      const matched = info.launchItems.find(
+        item => item && item.name === 'AuroraLauncher' && item.enabled
+      );
+      if (matched) return true;
+    }
+    return Boolean(info.openAtLogin);
+  } catch {
+    return false;
+  }
+}
+
+function applySystemAutoStart(enabled) {
+  if (process.platform !== 'win32') {
+    return { ok: false, error: '仅 Windows 支持开机自启' };
+  }
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: Boolean(enabled),
+      name: 'AuroraLauncher',
+      path: process.execPath,
+      args: getAutoStartArgs()
+    });
+    return { ok: true, autoStart: getSystemAutoStart() };
+  } catch (err) {
+    return { ok: false, error: `设置开机自启失败: ${err.message}` };
+  }
+}
+
+function getEnrichedState() {
+  const raw = store.getState();
+  const catMap = new Map(raw.categories.map(c => [c.id, c]));
+  return {
+    ...raw,
+    settings: {
+      ...raw.settings,
+      autoStart: getSystemAutoStart()
+    },
+    items: raw.items.map(item => enrichItemWithPinyin(item, catMap.get(item.categoryId)?.name || ''))
+  };
+}
 
 // Single-instance lock
 const gotLock = app.requestSingleInstanceLock();
@@ -64,7 +130,7 @@ function registerHotkey(accelerator) {
   if (!accelerator || !accelerator.trim()) return { ok: true };
   try {
     const ok = globalShortcut.register(accelerator.trim(), () => {
-      toggleWindow();
+      toggleQuickSearch();
     });
     if (ok) {
       currentHotkey = accelerator.trim();
@@ -74,6 +140,129 @@ function registerHotkey(accelerator) {
   } catch (err) {
     return { ok: false, error: `无效快捷键: ${err.message}` };
   }
+}
+
+function getQuickWindowPosition() {
+  const cursor = screen.getCursorScreenPoint();
+  const display = screen.getDisplayNearestPoint(cursor);
+  const wa = display.workArea;
+  const x = Math.round(wa.x + (wa.width - QUICK_WIDTH) / 2);
+  const y = Math.round(wa.y + (wa.height - QUICK_BASE_HEIGHT) / 2);
+  return { x, y };
+}
+
+function createQuickWindow() {
+  quickWindow = new BrowserWindow({
+    width: QUICK_WIDTH,
+    height: QUICK_BASE_HEIGHT,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    resizable: false,
+    movable: true,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: false,
+    hasShadow: false,
+    title: 'Aurora Quick Search',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false
+    }
+  });
+
+  quickWindow.webContents.on('will-navigate', (event) => {
+    event.preventDefault();
+  });
+  quickWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+
+  quickWindow.loadFile(path.join(__dirname, '..', 'renderer', 'quick.html'));
+
+  quickWindow.on('blur', () => {
+    if (suppressQuickBlur) return;
+    if (quickWindow && quickWindow.isVisible()) {
+      hideQuickSearch({ restoreFocus: false });
+    }
+  });
+
+  quickWindow.on('close', (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      hideQuickSearch({ restoreFocus: true });
+    }
+  });
+}
+
+async function showQuickSearch() {
+  if (!quickWindow) createQuickWindow();
+  // Capture previous foreground window (e.g. Antigravity / editor / browser) BEFORE showing popup
+  if (focusHelper) {
+    await focusHelper.saveForeground();
+  }
+  const { x, y } = getQuickWindowPosition();
+  quickWindow.setBounds({ x, y, width: QUICK_WIDTH, height: QUICK_BASE_HEIGHT });
+  quickWindow.show();
+  quickWindow.focus();
+  quickWindow.webContents.send('aurora:quick-show', {
+    theme: store.getState().settings.theme || 'dawn-dark'
+  });
+}
+
+async function hideQuickSearch({ restoreFocus = false } = {}) {
+  if (!quickWindow) return;
+  if (restoreFocus && focusHelper) {
+    suppressQuickBlur = true;
+    try {
+      // Restore focus while quickWindow is still foreground so Windows allows SetForegroundWindow
+      await focusHelper.restoreForeground();
+    } catch { /* ignore */ }
+    if (quickWindow.isVisible()) quickWindow.hide();
+    setTimeout(() => { suppressQuickBlur = false; }, 120);
+  } else {
+    if (quickWindow.isVisible()) quickWindow.hide();
+    if (focusHelper) focusHelper.clearSaved();
+  }
+}
+
+async function toggleQuickSearch() {
+  if (!quickWindow) {
+    await showQuickSearch();
+    return;
+  }
+  if (quickWindow.isVisible()) {
+    await hideQuickSearch({ restoreFocus: true });
+  } else {
+    await showQuickSearch();
+  }
+}
+
+function collectAllSearchableItems() {
+  const state = store.getState();
+  const catMap = new Map(state.categories.map(c => [c.id, c]));
+  const result = state.items.map(item =>
+    enrichItemWithPinyin(item, catMap.get(item.categoryId)?.name || '')
+  );
+
+  for (const cat of state.categories) {
+    if (cat.type === 'linked' && cat.linkedPath) {
+      const scan = scanLinkedFolder(cat.linkedPath);
+      if (scan.ok) {
+        for (const li of scan.items) {
+          result.push(enrichItemWithPinyin({
+            ...li,
+            categoryId: cat.id
+          }, cat.name));
+        }
+      }
+    }
+  }
+  return result;
 }
 
 function showAndFocusWindow() {
@@ -127,8 +316,10 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 
   mainWindow.once('ready-to-show', () => {
-    mainWindow.show();
-    mainWindow.focus();
+    if (!IS_AUTOSTART_LAUNCH) {
+      mainWindow.show();
+      mainWindow.focus();
+    }
   });
 
   mainWindow.on('blur', () => {
@@ -152,11 +343,30 @@ function createWindow() {
   });
 }
 
-function createTray() {
-  tray = new Tray(createTrayIcon());
-  tray.setToolTip('Aurora Launcher (Alt+Space 呼出)');
+function refreshTrayMenu() {
+  if (!tray) return;
+  const hk = store.getState().settings.hotkey || 'Ctrl+Space';
+  const autoStartEnabled = getSystemAutoStart();
+  tray.setToolTip(`Aurora Launcher (${hk} 快速搜索)`);
   const menu = Menu.buildFromTemplate([
-    { label: '显示 / 隐藏主界面', click: () => toggleWindow() },
+    { label: `快速搜索框 (${hk})`, click: () => toggleQuickSearch() },
+    { label: '显示 / 隐藏主管理窗口', click: () => toggleWindow() },
+    { type: 'separator' },
+    {
+      label: '开机自动启动（静默托盘）',
+      type: 'checkbox',
+      checked: autoStartEnabled,
+      click: (menuItem) => {
+        const res = applySystemAutoStart(menuItem.checked);
+        if (res.ok) {
+          store.updateSettings({ autoStart: res.autoStart });
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('aurora:state-changed', getEnrichedState());
+          }
+        }
+        refreshTrayMenu();
+      }
+    },
     { label: '打开数据目录', click: () => shell.openPath(DATA_DIR) },
     { type: 'separator' },
     {
@@ -168,11 +378,16 @@ function createTray() {
     }
   ]);
   tray.setContextMenu(menu);
+}
+
+function createTray() {
+  tray = new Tray(createTrayIcon());
+  refreshTrayMenu();
   tray.on('click', () => toggleWindow());
 }
 
 function setupIpc() {
-  ipcMain.handle('store:getState', () => store.getState());
+  ipcMain.handle('store:getState', () => getEnrichedState());
 
   ipcMain.handle('settings:update', (_e, patch) => {
     const prevHotkey = store.getState().settings.hotkey;
@@ -183,6 +398,13 @@ function setupIpc() {
         return { ok: false, error: hotkeyResult.error, settings: store.getState().settings };
       }
     }
+    if (patch && patch.autoStart !== undefined) {
+      const asRes = applySystemAutoStart(Boolean(patch.autoStart));
+      if (!asRes.ok) {
+        return { ok: false, error: asRes.error, settings: getEnrichedState().settings };
+      }
+      patch = { ...patch, autoStart: asRes.autoStart };
+    }
     const updated = store.updateSettings(patch);
     if (mainWindow) {
       if (patch.alwaysOnTop !== undefined) {
@@ -192,16 +414,14 @@ function setupIpc() {
         mainWindow.setOpacity(Math.min(1, Math.max(0.7, (updated.opacity || 98) / 100)));
       }
     }
-    if (tray) {
-      tray.setToolTip(`Aurora Launcher (${updated.hotkey || '无快捷键'} 呼出)`);
-    }
-    return { ok: true, settings: updated };
+    refreshTrayMenu();
+    return { ok: true, settings: { ...updated, autoStart: getSystemAutoStart() } };
   });
 
   ipcMain.handle('category:add', (_e, payload) => {
     try {
       const cat = store.addCategory(payload);
-      return { ok: true, category: cat, state: store.getState() };
+      return { ok: true, category: cat, state: getEnrichedState() };
     } catch (err) {
       return { ok: false, error: err.message };
     }
@@ -210,7 +430,7 @@ function setupIpc() {
   ipcMain.handle('category:update', (_e, id, patch) => {
     try {
       const cat = store.updateCategory(id, patch);
-      return { ok: true, category: cat, state: store.getState() };
+      return { ok: true, category: cat, state: getEnrichedState() };
     } catch (err) {
       return { ok: false, error: err.message };
     }
@@ -218,8 +438,8 @@ function setupIpc() {
 
   ipcMain.handle('category:delete', (_e, id) => {
     try {
-      const state = store.deleteCategory(id);
-      return { ok: true, state };
+      store.deleteCategory(id);
+      return { ok: true, state: getEnrichedState() };
     } catch (err) {
       return { ok: false, error: err.message };
     }
@@ -228,7 +448,7 @@ function setupIpc() {
   ipcMain.handle('item:add', (_e, payload) => {
     try {
       const item = store.addItem(payload);
-      return { ok: true, item, state: store.getState() };
+      return { ok: true, item, state: getEnrichedState() };
     } catch (err) {
       return { ok: false, error: err.message };
     }
@@ -250,13 +470,13 @@ function setupIpc() {
         added.push(item);
       } catch { /* skip invalid */ }
     }
-    return { ok: true, added, state: store.getState() };
+    return { ok: true, added, state: getEnrichedState() };
   });
 
   ipcMain.handle('item:update', (_e, id, patch) => {
     try {
       const item = store.updateItem(id, patch);
-      return { ok: true, item, state: store.getState() };
+      return { ok: true, item, state: getEnrichedState() };
     } catch (err) {
       return { ok: false, error: err.message };
     }
@@ -264,12 +484,12 @@ function setupIpc() {
 
   ipcMain.handle('item:delete', (_e, id) => {
     store.deleteItem(id);
-    return { ok: true, state: store.getState() };
+    return { ok: true, state: getEnrichedState() };
   });
 
   ipcMain.handle('item:reorder', (_e, categoryId, orderedIds) => {
     store.reorderItems(categoryId, orderedIds);
-    return { ok: true, state: store.getState() };
+    return { ok: true, state: getEnrichedState() };
   });
 
   ipcMain.handle('item:launch', async (_e, item, options) => {
@@ -283,7 +503,7 @@ function setupIpc() {
         mainWindow.hide();
       }
     }
-    return { ...res, state: store.getState() };
+    return { ...res, state: getEnrichedState() };
   });
 
   ipcMain.handle('os:showInFolder', (_e, targetPath) => {
@@ -355,7 +575,7 @@ function setupIpc() {
     try {
       const state = store.importFromFile(res.filePaths[0]);
       registerHotkey(state.settings.hotkey);
-      return { ok: true, state };
+      return { ok: true, state: getEnrichedState() };
     } catch (err) {
       return { ok: false, error: err.message };
     }
@@ -379,6 +599,49 @@ function setupIpc() {
     isQuitting = true;
     app.quit();
   });
+
+  // Quick-search popup IPC
+  ipcMain.handle('quick:getAllItems', () => {
+    return {
+      theme: store.getState().settings.theme || 'dawn-dark',
+      items: collectAllSearchableItems()
+    };
+  });
+
+  ipcMain.on('quick:resize', (_e, height) => {
+    if (!quickWindow) return;
+    const clamped = Math.max(QUICK_BASE_HEIGHT, Math.min(QUICK_MAX_HEIGHT, Math.round(Number(height) || QUICK_BASE_HEIGHT)));
+    const b = quickWindow.getBounds();
+    const wa = screen.getDisplayMatching(b).workArea;
+    const maxY = Math.max(wa.y + 12, wa.y + wa.height - clamped - 12);
+    const nextY = Math.min(b.y, maxY);
+    if (b.height !== clamped || b.y !== nextY) {
+      quickWindow.setBounds({ x: b.x, y: nextY, width: QUICK_WIDTH, height: clamped });
+    }
+  });
+
+  ipcMain.on('quick:hide', () => {
+    hideQuickSearch({ restoreFocus: true });
+  });
+
+  ipcMain.on('quick:openMain', () => {
+    hideQuickSearch({ restoreFocus: false });
+    showAndFocusWindow();
+  });
+
+  ipcMain.handle('quick:launch', async (_e, item, options) => {
+    const res = await launchItem(item, options || {});
+    if (res.ok) {
+      if (item.id && !String(item.id).startsWith('linked_')) {
+        store.recordLaunch(item.id);
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('aurora:state-changed', getEnrichedState());
+        }
+      }
+      hideQuickSearch({ restoreFocus: false });
+    }
+    return res;
+  });
 }
 
 function startControlServer() {
@@ -400,15 +663,21 @@ function startControlServer() {
 
 app.whenReady().then(() => {
   store = new Store();
+  focusHelper = new FocusHelper();
   setupIpc();
   createWindow();
+  createQuickWindow();
   createTray();
   startControlServer();
-  registerHotkey(store.getState().settings.hotkey);
+  const hkRes = registerHotkey(store.getState().settings.hotkey);
+  if (!hkRes.ok) {
+    console.error('[Hotkey]', hkRes.error);
+  }
 });
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  if (focusHelper) focusHelper.dispose();
   if (controlServer) {
     try { controlServer.close(); } catch { /* ignore */ }
   }

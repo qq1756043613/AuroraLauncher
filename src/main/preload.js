@@ -39,6 +39,13 @@ contextBridge.exposeInMainWorld('auroraAPI', {
   togglePin: () => ipcRenderer.invoke('win:togglePin'),
   quitApp: () => ipcRenderer.send('app:quit'),
 
+  // Quick-search popup controls
+  quickResize: (height) => ipcRenderer.send('quick:resize', height),
+  quickHide: () => ipcRenderer.send('quick:hide'),
+  quickOpenMain: () => ipcRenderer.send('quick:openMain'),
+  quickLaunchItem: (item, options) => ipcRenderer.invoke('quick:launch', item, options),
+  getAllSearchableItems: () => ipcRenderer.invoke('quick:getAllItems'),
+
   // Electron 32+ safe drag-and-drop file path resolver
   getPathForFile: (file) => {
     try {
@@ -53,6 +60,11 @@ contextBridge.exposeInMainWorld('auroraAPI', {
     const handler = () => cb();
     ipcRenderer.on('aurora:focus-search', handler);
     return () => ipcRenderer.removeListener('aurora:focus-search', handler);
+  },
+  onQuickShow: (cb) => {
+    const handler = (_e, payload) => cb(payload);
+    ipcRenderer.on('aurora:quick-show', handler);
+    return () => ipcRenderer.removeListener('aurora:quick-show', handler);
   },
   onStateChanged: (cb) => {
     const handler = (_e, data) => cb(data);

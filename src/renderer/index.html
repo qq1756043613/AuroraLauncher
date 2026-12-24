@@ -9,28 +9,44 @@
 </head>
 <body data-theme="dawn-dark">
   <div class="app-shell">
-    <!-- Custom Frameless Titlebar -->
+    <!-- Minimal Frameless Titlebar -->
     <header class="titlebar">
       <div class="brand">
-        <img src="../../assets/icon.svg" alt="logo" class="brand-logo" />
-        <span class="brand-name">Aurora Launcher</span>
-        <span class="brand-badge" id="hotkeyBadge">Alt+Space</span>
+        <img src="../../assets/icon.svg" alt="Aurora" class="brand-logo" />
+        <span class="brand-name">Aurora</span>
+        <kbd class="brand-kbd" id="hotkeyBadge">Ctrl+Space</kbd>
       </div>
 
       <div class="search-wrap">
-        <span class="search-icon">🔍</span>
-        <input id="searchInput" type="text" placeholder="搜索应用、文件、网址或备注… (↑↓选择 Enter启动 Esc清空)" autocomplete="off" />
-        <button id="clearSearchBtn" class="icon-btn tiny hidden" title="清空搜索">✕</button>
+        <svg class="svg-icon search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input id="searchInput" type="text" placeholder="搜索应用、拼音或路径…" autocomplete="off" />
+        <button id="clearSearchBtn" class="icon-btn tiny hidden" title="清空搜索">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
 
       <div class="window-controls">
-        <button id="pinBtn" class="win-btn" title="窗口置顶">📌</button>
-        <button id="scanStartMenuBtn" class="win-btn" title="扫描开始菜单批量导入">🧭</button>
-        <button id="settingsBtn" class="win-btn" title="设置与备份">⚙️</button>
+        <button id="pinBtn" class="win-btn" title="窗口置顶">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+        </button>
+        <button id="scanStartMenuBtn" class="win-btn" title="扫描开始菜单批量导入">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        </button>
+        <button id="settingsBtn" class="win-btn" title="设置与备份">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
         <span class="divider-v"></span>
-        <button id="minBtn" class="win-btn" title="最小化">─</button>
-        <button id="maxBtn" class="win-btn" title="最大化/还原">▢</button>
-        <button id="closeBtn" class="win-btn close" title="隐藏到托盘">✕</button>
+        <button id="minBtn" class="win-btn" title="最小化">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        </button>
+        <button id="maxBtn" class="win-btn" title="最大化/还原">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        </button>
+        <button id="closeBtn" class="win-btn close" title="隐藏到托盘">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
     </header>
 
@@ -39,29 +55,39 @@
       <!-- Sidebar -->
       <aside class="sidebar">
         <div class="sidebar-section">
-          <div class="sidebar-label">智能视图</div>
           <div class="nav-item" data-view="frequent">
-            <span class="nav-icon">⭐</span>
+            <span class="nav-icon">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </span>
             <span class="nav-title">最常使用</span>
             <span class="nav-count" id="countFrequent">0</span>
           </div>
           <div class="nav-item" data-view="all">
-            <span class="nav-icon">🗂️</span>
+            <span class="nav-icon">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            </span>
             <span class="nav-title">全部项目</span>
             <span class="nav-count" id="countAll">0</span>
           </div>
         </div>
 
+        <div class="sidebar-divider"></div>
+
         <div class="sidebar-section categories-section">
           <div class="sidebar-header">
-            <span class="sidebar-label">分类与关联文件夹</span>
-            <button id="addCategoryBtn" class="icon-btn small" title="新建分类 / 关联文件夹">＋</button>
+            <span class="sidebar-label">分类</span>
+            <button id="addCategoryBtn" class="icon-btn small" title="新建分类 / 关联文件夹">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            </button>
           </div>
           <div id="categoryTree" class="category-tree"></div>
         </div>
 
         <div class="sidebar-footer">
-          <button id="quickAddItemBtn" class="primary-btn full">＋ 添加启动项</button>
+          <button id="quickAddItemBtn" class="primary-btn full">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span>添加项目</span>
+          </button>
         </div>
       </aside>
 
@@ -73,15 +99,22 @@
             <span id="currentViewMeta" class="view-meta">0 项</span>
           </div>
           <div class="toolbar-right">
-            <button id="refreshLinkedBtn" class="ghost-btn hidden" title="刷新关联文件夹">🔄 刷新</button>
+            <button id="refreshLinkedBtn" class="ghost-btn hidden" title="刷新关联文件夹">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+              <span>刷新</span>
+            </button>
             <div class="segmented" title="视图模式">
-              <button class="seg-btn" data-view-mode="grid" title="网格视图">⊞</button>
-              <button class="seg-btn" data-view-mode="list" title="列表视图">☰</button>
+              <button class="seg-btn" data-view-mode="grid" title="网格视图">
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              </button>
+              <button class="seg-btn" data-view-mode="list" title="列表视图">
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+              </button>
             </div>
             <div class="segmented" title="图标大小">
-              <button class="seg-btn" data-icon-size="small">小</button>
-              <button class="seg-btn" data-icon-size="medium">中</button>
-              <button class="seg-btn" data-icon-size="large">大</button>
+              <button class="seg-btn" data-icon-size="small">S</button>
+              <button class="seg-btn" data-icon-size="medium">M</button>
+              <button class="seg-btn" data-icon-size="large">L</button>
             </div>
           </div>
         </div>
@@ -91,9 +124,11 @@
         <!-- Drag & Drop Overlay -->
         <div id="dropOverlay" class="drop-overlay hidden">
           <div class="drop-card">
-            <div class="drop-emoji">📥</div>
+            <div class="drop-icon-ring">
+              <svg class="svg-icon xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
             <div class="drop-title">松开鼠标添加到当前分类</div>
-            <div class="drop-sub">支持拖拽 .exe、.lnk 快捷方式、任意文件与文件夹</div>
+            <div class="drop-sub">支持 .exe、.lnk 快捷方式、文件与文件夹</div>
           </div>
         </div>
       </main>
@@ -108,7 +143,9 @@
     <div class="modal">
       <div class="modal-header">
         <h3 id="itemModalTitle">添加启动项</h3>
-        <button class="icon-btn modal-close" data-close="itemModal">✕</button>
+        <button class="icon-btn modal-close" data-close="itemModal">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <form id="itemForm" class="modal-body">
         <input type="hidden" id="itemId" />
@@ -125,8 +162,8 @@
           <label>目标路径或网址</label>
           <div class="input-group">
             <input id="itemTarget" type="text" placeholder="例如 C:\Program Files\...\app.exe 或 https://..." required />
-            <button type="button" id="pickFileBtn" class="ghost-btn">选文件</button>
-            <button type="button" id="pickFolderBtn" class="ghost-btn">选目录</button>
+            <button type="button" id="pickFileBtn" class="ghost-btn">文件</button>
+            <button type="button" id="pickFolderBtn" class="ghost-btn">目录</button>
           </div>
         </div>
         <div class="form-row">
@@ -142,8 +179,8 @@
           <input id="itemArgs" type="text" placeholder="仅对可执行程序生效，如 --incognito" />
         </div>
         <div class="form-row">
-          <label>备注 / 搜索关键词（可选）</label>
-          <input id="itemRemark" type="text" placeholder="支持拼音简写或别名，方便快速检索" />
+          <label>备注 / 自定义关键词（可选）</label>
+          <input id="itemRemark" type="text" placeholder="已内置中文拼音搜索，可补充额外别名" />
         </div>
         <div class="modal-footer">
           <button type="button" class="ghost-btn" data-close="itemModal">取消</button>
@@ -158,15 +195,17 @@
     <div class="modal">
       <div class="modal-header">
         <h3 id="categoryModalTitle">新建分类</h3>
-        <button class="icon-btn modal-close" data-close="categoryModal">✕</button>
+        <button class="icon-btn modal-close" data-close="categoryModal">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <form id="categoryForm" class="modal-body">
         <input type="hidden" id="catId" />
         <div class="form-row">
           <label>分类模式</label>
           <select id="catType">
-            <option value="normal">普通分类（手动/拖拽管理项目）</option>
-            <option value="linked">关联文件夹（实时同步本地目录内容）</option>
+            <option value="normal">普通分类（手动/拖拽管理）</option>
+            <option value="linked">关联文件夹（实时同步本地目录）</option>
           </select>
         </div>
         <div class="form-row">
@@ -175,11 +214,23 @@
         </div>
         <div class="form-row two-col">
           <div>
-            <label>图标 Emoji</label>
-            <input id="catIcon" type="text" value="📁" maxlength="8" />
+            <label>图标样式</label>
+            <select id="catIcon">
+              <option value="folder">文件夹</option>
+              <option value="zap">快捷</option>
+              <option value="code">开发</option>
+              <option value="monitor">系统</option>
+              <option value="globe">网页</option>
+              <option value="terminal">终端</option>
+              <option value="music">影音</option>
+              <option value="gamepad">游戏</option>
+              <option value="book">文档</option>
+              <option value="sparkles">工具</option>
+              <option value="link">同步</option>
+            </select>
           </div>
           <div>
-            <label>上级分类（支持子分类）</label>
+            <label>上级分类</label>
             <select id="catParent"></select>
           </div>
         </div>
@@ -202,8 +253,10 @@
   <div id="startMenuModal" class="modal-backdrop hidden">
     <div class="modal modal-lg">
       <div class="modal-header">
-        <h3>🧭 扫描 Windows 开始菜单应用</h3>
-        <button class="icon-btn modal-close" data-close="startMenuModal">✕</button>
+        <h3>扫描 Windows 开始菜单应用</h3>
+        <button class="icon-btn modal-close" data-close="startMenuModal">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="scan-toolbar">
@@ -213,7 +266,7 @@
         <div id="scanList" class="scan-list"></div>
         <div class="modal-footer">
           <span id="scanSelectedInfo" class="muted">已选 0 项</span>
-          <div>
+          <div style="display:flex;gap:8px;">
             <button type="button" class="ghost-btn" data-close="startMenuModal">关闭</button>
             <button type="button" id="importSelectedAppsBtn" class="primary-btn">导入选中应用</button>
           </div>
@@ -226,23 +279,26 @@
   <div id="settingsModal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="modal-header">
-        <h3>⚙️ 外观、快捷键与数据备份</h3>
-        <button class="icon-btn modal-close" data-close="settingsModal">✕</button>
+        <h3>外观、快捷键与数据备份</h3>
+        <button class="icon-btn modal-close" data-close="settingsModal">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="form-row">
           <label>界面主题</label>
           <select id="setTheme">
-            <option value="dawn-dark">晨曦暗夜 (Dawn Dark)</option>
-            <option value="frosted-light">云雾浅白 (Frosted Light)</option>
-            <option value="aurora-glass">极光暮色 (Aurora Glass)</option>
-            <option value="midnight-slate">深海石板 (Midnight Slate)</option>
+            <option value="dawn-dark">极简深灰 (Obsidian Dark)</option>
+            <option value="frosted-light">纯净浅白 (Pure Light)</option>
+            <option value="aurora-glass">暮色极光 (Aurora Dusk)</option>
+            <option value="midnight-slate">静谧石墨 (Graphite)</option>
           </select>
         </div>
         <div class="form-row">
-          <label>全局呼出快捷键</label>
+          <label>全局快速搜索框快捷键</label>
           <select id="setHotkey">
-            <option value="Alt+Space">Alt + Space（推荐）</option>
+            <option value="Ctrl+Space">Ctrl + Space（推荐）</option>
+            <option value="Alt+Space">Alt + Space</option>
             <option value="Alt+Q">Alt + Q</option>
             <option value="Ctrl+Alt+Space">Ctrl + Alt + Space</option>
             <option value="Ctrl+Shift+Space">Ctrl + Shift + Space</option>
@@ -255,19 +311,23 @@
         </div>
         <div class="checkbox-group">
           <label class="checkbox-row">
+            <input type="checkbox" id="setAutoStart" />
+            <span>开机自动启动（静默驻留托盘，按快捷键随时呼出）</span>
+          </label>
+          <label class="checkbox-row">
             <input type="checkbox" id="setHideAfterLaunch" />
-            <span>启动项目后自动隐藏到托盘</span>
+            <span>启动项目后自动隐藏主窗口</span>
           </label>
           <label class="checkbox-row">
             <input type="checkbox" id="setHideOnBlur" />
-            <span>窗口失去焦点时自动隐藏（置顶时除外）</span>
+            <span>主窗口失焦时自动隐藏（置顶除外）</span>
           </label>
         </div>
         <div class="backup-box">
-          <div class="sidebar-label">便携数据备份与恢复</div>
+          <div class="sidebar-label">便携数据备份</div>
           <div class="backup-actions">
-            <button type="button" id="exportBackupBtn" class="ghost-btn">📤 导出 JSON 备份</button>
-            <button type="button" id="importBackupBtn" class="ghost-btn">📥 从备份恢复</button>
+            <button type="button" id="exportBackupBtn" class="ghost-btn">导出备份</button>
+            <button type="button" id="importBackupBtn" class="ghost-btn">恢复备份</button>
             <button type="button" id="quitAppBtn" class="danger-btn">退出程序</button>
           </div>
         </div>

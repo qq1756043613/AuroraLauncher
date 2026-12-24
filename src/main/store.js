@@ -22,18 +22,19 @@ function createDefaultData() {
       theme: 'dawn-dark',
       viewMode: 'grid',
       iconSize: 'medium',
-      hotkey: 'Alt+Space',
+      hotkey: 'Ctrl+Space',
       alwaysOnTop: false,
       hideOnBlur: false,
       hideAfterLaunch: false,
+      autoStart: false,
       opacity: 98,
       windowBounds: { width: 920, height: 600 }
     },
     categories: [
-      { id: catCommonId, name: '常用软件', icon: '⚡', parentId: null, type: 'normal', linkedPath: '' },
-      { id: catDevId, name: '开发工具', icon: '🛠️', parentId: catCommonId, type: 'normal', linkedPath: '' },
-      { id: catSysId, name: '系统工具', icon: '🖥️', parentId: null, type: 'normal', linkedPath: '' },
-      { id: catWebId, name: '常用网址', icon: '🌐', parentId: null, type: 'normal', linkedPath: '' }
+      { id: catCommonId, name: '常用软件', icon: 'zap', parentId: null, type: 'normal', linkedPath: '' },
+      { id: catDevId, name: '开发工具', icon: 'code', parentId: catCommonId, type: 'normal', linkedPath: '' },
+      { id: catSysId, name: '系统工具', icon: 'monitor', parentId: null, type: 'normal', linkedPath: '' },
+      { id: catWebId, name: '常用网址', icon: 'globe', parentId: null, type: 'normal', linkedPath: '' }
     ],
     items: [
       {
@@ -176,7 +177,7 @@ class Store {
     if (!patch || typeof patch !== 'object') return this.data.settings;
     const allowed = [
       'theme', 'viewMode', 'iconSize', 'hotkey',
-      'alwaysOnTop', 'hideOnBlur', 'hideAfterLaunch',
+      'alwaysOnTop', 'hideOnBlur', 'hideAfterLaunch', 'autoStart',
       'opacity', 'windowBounds'
     ];
     for (const key of allowed) {
@@ -188,13 +189,13 @@ class Store {
     return this.data.settings;
   }
 
-  addCategory({ name, icon = '📁', parentId = null, type = 'normal', linkedPath = '' }) {
+  addCategory({ name, icon = 'folder', parentId = null, type = 'normal', linkedPath = '' }) {
     const cleanName = String(name || '').trim();
     if (!cleanName) throw new Error('分类名称不能为空');
     const cat = {
       id: genId('cat'),
       name: cleanName,
-      icon: String(icon || (type === 'linked' ? '🔗' : '📁')).slice(0, 8),
+      icon: String(icon || (type === 'linked' ? 'link' : 'folder')).slice(0, 16),
       parentId: parentId || null,
       type: type === 'linked' ? 'linked' : 'normal',
       linkedPath: type === 'linked' ? String(linkedPath || '').trim() : ''
@@ -211,7 +212,7 @@ class Store {
       const cleanName = String(patch.name).trim();
       if (cleanName) cat.name = cleanName;
     }
-    if (patch.icon !== undefined) cat.icon = String(patch.icon).slice(0, 8) || '📁';
+    if (patch.icon !== undefined) cat.icon = String(patch.icon).slice(0, 16) || 'folder';
     if (patch.parentId !== undefined && patch.parentId !== id) {
       cat.parentId = patch.parentId || null;
     }

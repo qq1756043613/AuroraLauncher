@@ -14,7 +14,9 @@
     "productivity"
   ],
   "license": "MIT",
-  "dependencies": {},
+  "dependencies": {
+    "pinyin-pro": "^3.29.5"
+  },
   "devDependencies": {
     "electron": "^35.0.0"
   }

@@ -2,7 +2,7 @@
   const api = window.auroraAPI;
 
   let state = { settings: {}, categories: [], items: [] };
-  let activeView = 'cat_common'; // 'frequent' | 'all' | categoryId
+  let activeView = 'cat_common';
   let linkedItemsCache = [];
   let searchQuery = '';
   let selectedIndex = -1;
@@ -10,6 +10,46 @@
   let scannedApps = [];
   let selectedScanTargets = new Set();
   const iconMemo = new Map();
+
+  // Crisp Lucide-style monochrome SVG icon set
+  const SVG_ICONS = {
+    folder: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',
+    zap: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    code: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+    monitor: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+    globe: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+    terminal: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+    music: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    gamepad: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="2"/></svg>',
+    book: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+    sparkles: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>',
+    link: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    file: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>',
+    play: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>',
+    shield: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    copy: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    edit: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+    trash: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+    plus: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+    search: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
+  };
+
+  // Map legacy emoji category icons seamlessly to crisp vector icons
+  const EMOJI_TO_KEY = {
+    '⚡': 'zap', '🛠️': 'code', '🛠': 'code', '🖥️': 'monitor', '🖥': 'monitor',
+    '🌐': 'globe', '📁': 'folder', '📂': 'folder', '🔗': 'link', '🎵': 'music', '🎮': 'gamepad'
+  };
+
+  function resolveCatIconKey(icon, type) {
+    if (icon && SVG_ICONS[icon]) return icon;
+    if (icon && EMOJI_TO_KEY[icon]) return EMOJI_TO_KEY[icon];
+    return type === 'linked' ? 'link' : 'folder';
+  }
+
+  function renderFallbackBadge(box, type) {
+    const key = type === 'url' ? 'globe' : type === 'folder' ? 'folder' : type === 'app' ? 'zap' : 'file';
+    box.innerHTML = `<div class="fallback-badge type-${type || 'file'}">${SVG_ICONS[key]}</div>`;
+  }
 
   // DOM refs
   const $ = (id) => document.getElementById(id);
@@ -30,7 +70,7 @@
     toastEl.textContent = msg;
     toastEl.classList.remove('hidden');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
+    toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2200);
   }
 
   function applySettingsToUI() {
@@ -94,7 +134,7 @@
 
       const iconSpan = document.createElement('span');
       iconSpan.className = 'nav-icon';
-      iconSpan.textContent = cat.icon || (cat.type === 'linked' ? '🔗' : '📁');
+      iconSpan.innerHTML = SVG_ICONS[resolveCatIconKey(cat.icon, cat.type)];
 
       const titleSpan = document.createElement('span');
       titleSpan.className = 'nav-title';
@@ -121,7 +161,6 @@
         openCategoryContextMenu(e.clientX, e.clientY, cat);
       });
 
-      // Drag an item onto a normal category to move it
       if (cat.type !== 'linked') {
         el.addEventListener('dragover', (e) => {
           if (draggedItemId) {
@@ -157,10 +196,13 @@
 
   function getVisibleItems() {
     if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
+      const rawQ = searchQuery.trim().toLowerCase();
+      const q = rawQ.replace(/\s+/g, '');
       return state.items.filter(item => {
-        const hay = `${item.name} ${item.remark || ''} ${item.target || ''}`.toLowerCase();
-        return hay.includes(q);
+        const hay = `${item.name} ${item.remark || ''} ${item.target || ''} ${item.categoryName || ''}`.toLowerCase();
+        if (hay.includes(rawQ)) return true;
+        const pyHay = `${item._pyNameFirst || ''} ${item._pyNameFull || ''} ${item._pyRemarkFirst || ''} ${item._pyRemarkFull || ''} ${item._pyCatFirst || ''} ${item._pyCatFull || ''}`;
+        return pyHay.includes(q);
       });
     }
 
@@ -179,20 +221,12 @@
       return linkedItemsCache;
     }
 
-    // Show items in this category + direct child categories if parent has none or show only own
     return state.items.filter(i => i.categoryId === activeView);
-  }
-
-  function getFallbackEmoji(type) {
-    if (type === 'url') return '🌐';
-    if (type === 'folder') return '📂';
-    if (type === 'app') return '⚡';
-    return '📄';
   }
 
   async function hydrateIcon(imgBox, item) {
     if (item.type === 'url') {
-      imgBox.textContent = '🌐';
+      renderFallbackBadge(imgBox, 'url');
       return;
     }
     if (iconMemo.has(item.target)) {
@@ -204,11 +238,11 @@
         img.alt = '';
         imgBox.appendChild(img);
       } else {
-        imgBox.textContent = getFallbackEmoji(item.type);
+        renderFallbackBadge(imgBox, item.type);
       }
       return;
     }
-    imgBox.textContent = getFallbackEmoji(item.type);
+    renderFallbackBadge(imgBox, item.type);
     const dataUrl = await api.getIcon(item.target);
     iconMemo.set(item.target, dataUrl);
     if (dataUrl && imgBox.isConnected) {
@@ -225,21 +259,21 @@
     const cat = getActiveCategory();
 
     if (searchQuery.trim()) {
-      currentViewTitleEl.textContent = `搜索：“${searchQuery.trim()}”`;
+      currentViewTitleEl.textContent = `搜索 “${searchQuery.trim()}”`;
       refreshLinkedBtn.classList.add('hidden');
     } else if (activeView === 'frequent') {
-      currentViewTitleEl.textContent = '⭐ 最常使用';
+      currentViewTitleEl.textContent = '最常使用';
       refreshLinkedBtn.classList.add('hidden');
     } else if (activeView === 'all') {
-      currentViewTitleEl.textContent = '🗂️ 全部项目';
+      currentViewTitleEl.textContent = '全部项目';
       refreshLinkedBtn.classList.add('hidden');
     } else if (cat) {
-      currentViewTitleEl.textContent = `${cat.icon || '📁'} ${cat.name}`;
+      currentViewTitleEl.textContent = cat.name;
       refreshLinkedBtn.classList.toggle('hidden', cat.type !== 'linked');
     }
 
     currentViewMetaEl.textContent = cat && cat.type === 'linked' && !searchQuery
-      ? `${items.length} 项 · 同步自 ${cat.linkedPath}`
+      ? `${items.length} 项 · ${cat.linkedPath}`
       : `${items.length} 项`;
 
     itemsContainerEl.innerHTML = '';
@@ -248,12 +282,12 @@
       const empty = document.createElement('div');
       empty.className = 'empty-state';
       empty.innerHTML = `
-        <div class="empty-emoji">${searchQuery ? '🔎' : '✨'}</div>
+        <div class="empty-icon-wrap">${searchQuery ? SVG_ICONS.search : SVG_ICONS.sparkles}</div>
         <div class="empty-title">${searchQuery ? '没有匹配的启动项' : '这里还没有项目'}</div>
         <div class="empty-desc">${
           searchQuery
-            ? '试试换个关键词，或按 Esc 返回分类'
-            : '直接把桌面软件、.exe、文件夹拖到这里，或点击右上角 🧭 扫描开始菜单导入'
+            ? '试试输入拼音首字母或按 Esc 返回'
+            : '直接拖入桌面软件、文件或文件夹，或点击右上角指南针扫描开始菜单导入'
         }</div>
       `;
       itemsContainerEl.appendChild(empty);
@@ -388,11 +422,11 @@
       return;
     }
     if (res.state) state = res.state;
-    showToast(`已启动：${item.name}`);
+    showToast(`已启动 ${item.name}`);
     renderAll();
   }
 
-  // Context menus
+  // Context menus with crisp SVG icons
   function closeContextMenu() {
     contextMenuEl.classList.add('hidden');
   }
@@ -408,7 +442,14 @@
       }
       const div = document.createElement('div');
       div.className = `ctx-item${ent.danger ? ' danger' : ''}`;
-      div.textContent = ent.label;
+      if (ent.icon && SVG_ICONS[ent.icon]) {
+        const ic = document.createElement('span');
+        ic.innerHTML = SVG_ICONS[ent.icon];
+        div.appendChild(ic);
+      }
+      const lbl = document.createElement('span');
+      lbl.textContent = ent.label;
+      div.appendChild(lbl);
       div.addEventListener('click', () => {
         closeContextMenu();
         ent.action();
@@ -425,14 +466,15 @@
 
   function openItemContextMenu(x, y, item) {
     const entries = [
-      { label: '▶ 打开 / 启动', action: () => triggerLaunch(item) }
+      { icon: 'play', label: '打开 / 启动', action: () => triggerLaunch(item) }
     ];
     if (item.type === 'app') {
-      entries.push({ label: '🛡️ 以管理员身份运行', action: () => triggerLaunch(item, { asAdmin: true }) });
+      entries.push({ icon: 'shield', label: '以管理员身份运行', action: () => triggerLaunch(item, { asAdmin: true }) });
     }
     if (item.type !== 'url') {
       entries.push({
-        label: '📂 打开所在文件夹',
+        icon: 'folder',
+        label: '打开所在文件夹',
         action: async () => {
           const r = await api.showInFolder(item.target);
           if (!r.ok) showToast(r.error || '无法定位文件');
@@ -440,7 +482,8 @@
       });
     }
     entries.push({
-      label: '📋 复制路径 / 网址',
+      icon: 'copy',
+      label: '复制路径 / 网址',
       action: async () => {
         await api.copyText(item.target);
         showToast('已复制到剪贴板');
@@ -448,9 +491,10 @@
     });
     if (!item.isLinked) {
       entries.push({ type: 'sep' });
-      entries.push({ label: '✏️ 编辑项目', action: () => openItemModal(item) });
+      entries.push({ icon: 'edit', label: '编辑项目', action: () => openItemModal(item) });
       entries.push({
-        label: '🗑️ 删除项目',
+        icon: 'trash',
+        label: '删除项目',
         danger: true,
         action: async () => {
           const res = await api.deleteItem(item.id);
@@ -467,18 +511,20 @@
 
   function openCategoryContextMenu(x, y, cat) {
     const entries = [
-      { label: '✏️ 编辑分类', action: () => openCategoryModal(cat) },
-      { label: '➕ 在此下新建子分类', action: () => openCategoryModal(null, cat.id) }
+      { icon: 'edit', label: '编辑分类', action: () => openCategoryModal(cat) },
+      { icon: 'plus', label: '新建子分类', action: () => openCategoryModal(null, cat.id) }
     ];
     if (cat.type === 'linked') {
       entries.push({
-        label: '📂 打开关联文件夹',
+        icon: 'folder',
+        label: '打开关联文件夹',
         action: () => api.launchItem({ type: 'folder', target: cat.linkedPath })
       });
     }
     entries.push({ type: 'sep' });
     entries.push({
-      label: '🗑️ 删除分类',
+      icon: 'trash',
+      label: '删除分类',
       danger: true,
       action: async () => {
         if (!confirm(`确定删除分类「${cat.name}」及其包含的项目吗？`)) return;
@@ -505,7 +551,7 @@
     if (includeNone) {
       const opt = document.createElement('option');
       opt.value = '';
-      opt.textContent = '（无 — 顶级分类）';
+      opt.textContent = '无（顶级分类）';
       selectEl.appendChild(opt);
     }
     for (const c of state.categories) {
@@ -513,7 +559,7 @@
       if (!includeNone && c.type === 'linked') continue;
       const opt = document.createElement('option');
       opt.value = c.id;
-      opt.textContent = `${c.parentId ? '↳ ' : ''}${c.icon || '📁'} ${c.name}`;
+      opt.textContent = `${c.parentId ? '└ ' : ''}${c.name}`;
       if (c.id === selectedId) opt.selected = true;
       selectEl.appendChild(opt);
     }
@@ -538,7 +584,7 @@
     $('catType').value = existing ? existing.type : 'normal';
     $('catType').disabled = Boolean(existing);
     $('catName').value = existing ? existing.name : '';
-    $('catIcon').value = existing ? (existing.icon || '📁') : '📁';
+    $('catIcon').value = existing ? resolveCatIconKey(existing.icon, existing.type) : 'folder';
     $('catLinkedPath').value = existing ? (existing.linkedPath || '') : '';
     populateCategorySelect($('catParent'), existing ? (existing.parentId || '') : defaultParentId, true, existing?.id);
     $('catLinkedRow').classList.toggle('hidden', $('catType').value !== 'linked');
@@ -600,9 +646,10 @@
   function openSettingsModal() {
     const s = state.settings;
     $('setTheme').value = s.theme || 'dawn-dark';
-    $('setHotkey').value = s.hotkey ?? 'Alt+Space';
+    $('setHotkey').value = s.hotkey ?? 'Ctrl+Space';
     $('setOpacity').value = String(s.opacity || 98);
     $('opacityVal').textContent = `${s.opacity || 98}%`;
+    $('setAutoStart').checked = Boolean(s.autoStart);
     $('setHideAfterLaunch').checked = Boolean(s.hideAfterLaunch);
     $('setHideOnBlur').checked = Boolean(s.hideOnBlur);
     openModal('settingsModal');
@@ -611,7 +658,8 @@
   // Event bindings
   document.addEventListener('click', (e) => {
     if (!contextMenuEl.contains(e.target)) closeContextMenu();
-    if (e.target.dataset.close) closeModal(e.target.dataset.close);
+    const closeBtn = e.target.closest('[data-close]');
+    if (closeBtn) closeModal(closeBtn.dataset.close);
     if (e.target.classList.contains('modal-backdrop')) e.target.classList.add('hidden');
   });
 
@@ -637,7 +685,6 @@
     searchInputEl.focus();
   });
 
-  // Keyboard navigation
   document.addEventListener('keydown', (e) => {
     const anyModalOpen = Array.from(document.querySelectorAll('.modal-backdrop')).some(m => !m.classList.contains('hidden'));
     if (anyModalOpen) {
@@ -673,7 +720,6 @@
     }
   });
 
-  // Toolbar toggles
   document.querySelectorAll('[data-view-mode]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const res = await api.updateSettings({ viewMode: btn.dataset.viewMode });
@@ -694,7 +740,6 @@
     showToast('已刷新关联文件夹');
   });
 
-  // Titlebar controls
   $('minBtn').addEventListener('click', () => api.minimize());
   $('maxBtn').addEventListener('click', () => api.toggleMaximize());
   $('closeBtn').addEventListener('click', () => api.hideWindow());
@@ -709,7 +754,6 @@
   $('addCategoryBtn').addEventListener('click', () => openCategoryModal(null));
   $('quickAddItemBtn').addEventListener('click', () => openItemModal(null));
 
-  // Item modal form
   $('pickFileBtn').addEventListener('click', async () => {
     const res = await api.pickFile();
     if (!res.canceled) {
@@ -751,12 +795,11 @@
     showToast(id ? '已更新启动项' : '已添加启动项');
   });
 
-  // Category modal form
   $('catType').addEventListener('change', () => {
     const isLinked = $('catType').value === 'linked';
     $('catLinkedRow').classList.toggle('hidden', !isLinked);
-    if (isLinked && $('catIcon').value === '📁') $('catIcon').value = '🔗';
-    if (!isLinked && $('catIcon').value === '🔗') $('catIcon').value = '📁';
+    if (isLinked && $('catIcon').value === 'folder') $('catIcon').value = 'link';
+    if (!isLinked && $('catIcon').value === 'link') $('catIcon').value = 'folder';
   });
 
   $('pickLinkedFolderBtn').addEventListener('click', async () => {
@@ -773,7 +816,7 @@
     const type = $('catType').value;
     const payload = {
       name: $('catName').value.trim(),
-      icon: $('catIcon').value.trim() || '📁',
+      icon: $('catIcon').value || 'folder',
       parentId: $('catParent').value || null,
       type,
       linkedPath: $('catLinkedPath').value.trim()
@@ -798,7 +841,6 @@
     showToast(id ? '已更新分类' : '已新建分类');
   });
 
-  // Start menu import
   $('scanFilterInput').addEventListener('input', renderScanList);
   $('importSelectedAppsBtn').addEventListener('click', async () => {
     if (selectedScanTargets.size === 0) {
@@ -826,7 +868,6 @@
     showToast(`成功导入 ${added} 个应用`);
   });
 
-  // Settings & backup
   $('setOpacity').addEventListener('input', () => {
     $('opacityVal').textContent = `${$('setOpacity').value}%`;
   });
@@ -836,6 +877,7 @@
       theme: $('setTheme').value,
       hotkey: $('setHotkey').value,
       opacity: Number($('setOpacity').value),
+      autoStart: $('setAutoStart').checked,
       hideAfterLaunch: $('setHideAfterLaunch').checked,
       hideOnBlur: $('setHideOnBlur').checked
     });
@@ -871,10 +913,9 @@
 
   $('quitAppBtn').addEventListener('click', () => api.quitApp());
 
-  // External file Drag & Drop from Windows Explorer
   let dragDepth = 0;
   dropZoneEl.addEventListener('dragenter', (e) => {
-    if (draggedItemId) return; // internal card drag
+    if (draggedItemId) return;
     if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
       e.preventDefault();
       dragDepth++;
@@ -918,13 +959,18 @@
     }
   });
 
-  // Main-process focus shortcut event
   api.onFocusSearch(() => {
     searchInputEl.focus();
     searchInputEl.select();
   });
 
-  // Boot
+  api.onStateChanged((nextState) => {
+    if (nextState) {
+      state = nextState;
+      renderAll();
+    }
+  });
+
   async function init() {
     state = await api.getState();
     activeView = state.categories[0]?.id || 'all';

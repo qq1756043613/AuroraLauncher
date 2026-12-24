@@ -64,7 +64,8 @@ async function getFileIconDataUrl(targetPath) {
     return null;
   }
   try {
-    const nativeImg = await app.getFileIcon(key, { size: 'normal' });
+    // Request 'large' native Windows shell icon for crisp rendering on HiDPI displays
+    const nativeImg = await app.getFileIcon(key, { size: 'large' });
     const dataUrl = nativeImg && !nativeImg.isEmpty() ? nativeImg.toDataURL() : null;
     iconCache.set(key, dataUrl);
     return dataUrl;

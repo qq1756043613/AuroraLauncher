@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurora Quick Search</title>
+  <link rel="stylesheet" href="./quick.css" />
+</head>
+<body data-theme="dawn-dark">
+  <div class="quick-shell" id="quickShell">
+    <div class="search-bar">
+      <svg class="search-lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+      <input
+        id="quickInput"
+        type="text"
+        placeholder="搜索应用、拼音或网址…"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button id="clearBtn" class="bar-btn hidden" title="清空 (Esc)">
+        <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <button id="openMainBtn" class="bar-btn" title="打开主管理窗口">
+        <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+      </button>
+    </div>
+
+    <div id="resultsWrap" class="results-wrap hidden">
+      <div id="resultsGrid" class="results-grid"></div>
+      <div id="resultsFooter" class="results-footer">
+        <span id="selectedDetail" class="detail-text"></span>
+        <span class="key-hints">
+          <kbd>↵</kbd> 启动
+          <kbd>Ctrl+↵</kbd> 定位
+          <kbd>Esc</kbd> 返回
+        </span>
+      </div>
+    </div>
+  </div>
+  <script src="./quick.js"></script>
+</body>
+</html>
